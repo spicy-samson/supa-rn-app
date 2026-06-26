@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Journal App — React Native Wireframe</title>
+<style>
+  :root {
+    --ink: #2b2b2b;
+    --line: #d2d2d2;
+    --line-soft: #e8e8e8;
+    --fill: #e7e7e7;
+    --fill-2: #d8d8d8;
+    --fill-3: #f1f1f1;
+    --accent: #4f46e5;        /* single accent — matches your "today" indigo */
+    --accent-soft: #e3e1fa;
+    --bg: #ece9f1;
+    --screen: #f7f6fb;
+    --card: #ffffff;
+    --note: #b45309;
+    --note-bg: #fffbeb;
+    --note-border: #fde68a;
+    --muted: #9a9a9a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.45;
+    padding: 28px 16px 80px;
+  }
+
+  .head { max-width: 1100px; margin: 0 auto 28px; }
+  .head h1 { font-size: 17px; font-weight: 700; }
+  .head p { font-size: 13px; color: #6a6a6a; margin-top: 4px; max-width: 640px; }
+
+  .rail {
+    max-width: 1100px; margin: 0 auto;
+    display: flex; gap: 32px; flex-wrap: wrap; justify-content: center;
+  }
+  .col { width: 300px; }
+
+  /* phone frame */
+  .phone {
+    width: 300px; background: #1c1c1e; border-radius: 38px; padding: 10px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.18);
+  }
+  .screen {
+    background: var(--screen); border-radius: 30px; overflow: hidden;
+    height: 600px; display: flex; flex-direction: column; position: relative;
+  }
+  .statusbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 22px 4px; font-size: 11px; font-weight: 600; color: var(--ink);
+  }
+  .statusbar .right { display: flex; gap: 5px; align-items: center; }
+  .statusbar .right .b { width: 16px; height: 9px; background: var(--ink); border-radius: 2px; }
+  .statusbar .right .w { width: 13px; height: 10px; background: var(--ink); border-radius: 2px; opacity:.85;}
+
+  .body { flex: 1; overflow: hidden; padding: 6px 16px 0; }
+  .scrn-title { font-size: 19px; font-weight: 800; margin: 6px 0 14px; letter-spacing: -.02em; }
+
+  .label { font-size: 10px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); display:block; margin-bottom: 8px; }
+
+  /* calendar */
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .cal-head .m { font-size: 13px; font-weight: 700; }
+  .cal-head .nav { display: flex; gap: 14px; color: var(--muted); font-size: 14px; }
+  .cal { background: var(--card); border: 1px solid var(--line-soft); border-radius: 14px; padding: 12px; }
+  .dow, .week { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .dow span { text-align: center; font-size: 9px; color: var(--muted); padding-bottom: 6px; }
+  .week .d { text-align: center; font-size: 11px; color: var(--ink); padding: 5px 0; position: relative; }
+  .week .d.muted { color: #cdcdcd; }
+  .week .d.today { color: #fff; }
+  .week .d.today::before {
+    content:''; position: absolute; inset: 1px 6px; background: var(--accent);
+    border-radius: 50%; z-index: -1;
+  }
+  .week .d.today { z-index: 0; }
+  .week .d .dot { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); margin: 2px auto 0; }
+
+  /* section heading */
+  .sec { margin-top: 18px; }
+  .sec .sh { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+
+  /* journal card */
+  .jcard { background: var(--card); border: 1px solid var(--line-soft); border-radius: 12px; padding: 13px; }
+  .jcard .ln { height: 9px; background: var(--fill); border-radius: 3px; margin-bottom: 7px; }
+  .jcard .ln.s { width: 45%; }
+  .jcard .meta { font-size: 9px; color: var(--muted); margin-bottom: 9px; letter-spacing:.03em; }
+
+  /* task rows */
+  .task { display: flex; align-items: center; gap: 11px; background: var(--card); border: 1px solid var(--line-soft); border-radius: 12px; padding: 12px 13px; margin-bottom: 8px; }
+  .task .ck { width: 19px; height: 19px; border: 2px solid var(--fill-2); border-radius: 6px; flex-shrink: 0; }
+  .task.done .ck { background: var(--accent); border-color: var(--accent); }
+  .task .tl { height: 10px; background: var(--fill); border-radius: 3px; flex: 1; }
+  .task.done .tl { background: var(--fill-3); }
+  .task .tl.w50 { max-width: 50%; }
+  .task .tl.w70 { max-width: 70%; }
+  .add-task { display:flex; align-items:center; gap:11px; padding: 12px 13px; border:1px dashed var(--line); border-radius:12px; color: var(--muted); font-size:12px; }
+  .add-task .plus { width:19px; height:19px; border-radius:6px; background: var(--fill-3); display:flex;align-items:center;justify-content:center; font-size:14px; color:var(--muted); }
+
+  /* journal list (screen 2) */
+  .jentry { background: var(--card); border: 1px solid var(--line-soft); border-radius: 12px; padding: 13px; margin-bottom: 10px; }
+  .jentry .date { display:flex; align-items:center; gap:8px; margin-bottom:9px; }
+  .jentry .date .num { font-size:17px; font-weight:800; color: var(--accent); }
+  .jentry .date .my { font-size:9px; color: var(--muted); text-transform:uppercase; letter-spacing:.05em; line-height:1.2;}
+  .jentry .ln { height: 8px; background: var(--fill); border-radius: 3px; margin-bottom: 6px; }
+  .jentry .ln.s { width: 55%; }
+  .search { background: var(--card); border:1px solid var(--line-soft); border-radius: 11px; padding: 10px 13px; font-size:12px; color: var(--muted); margin-bottom: 14px; display:flex; gap:8px; align-items:center;}
+  .search .mag { width:13px; height:13px; border:2px solid var(--muted); border-radius:50%; }
+
+  /* new entry (screen 3) */
+  .field-label { font-size:11px; font-weight:700; color: var(--ink); margin: 14px 0 7px; }
+  .date-pick { background: var(--card); border:1px solid var(--line-soft); border-radius:11px; padding: 12px 13px; font-size:12px; display:flex; justify-content:space-between; color:var(--ink); }
+  .date-pick .v { color: var(--accent); font-weight:600; }
+  .textarea { background: var(--card); border:1px solid var(--line-soft); border-radius:12px; padding: 13px; height: 120px; }
+  .textarea .ln { height:9px; background:var(--fill); border-radius:3px; margin-bottom:8px; }
+  .textarea .ln.s { width: 40%; }
+  .mood { display:flex; gap:8px; }
+  .mood .m { flex:1; height:38px; border:1px solid var(--line-soft); border-radius:10px; background:var(--card); }
+  .mood .m.sel { background: var(--accent-soft); border-color: var(--accent); }
+  .save-btn { background: var(--accent); color:#fff; text-align:center; font-size:13px; font-weight:700; padding: 13px; border-radius: 12px; margin-top: 18px; }
+
+  /* tab bar */
+  .tabbar {
+    display: flex; align-items: center; justify-content: space-around;
+    background: var(--card); border-top: 1px solid var(--line-soft);
+    padding: 9px 16px 14px; position: relative;
+  }
+  .tab { display:flex; flex-direction:column; align-items:center; gap:3px; }
+  .tab .ic { width: 21px; height: 21px; border-radius: 6px; background: var(--fill-2); }
+  .tab.active .ic { background: var(--accent); }
+  .tab .tx { font-size: 9px; color: var(--muted); }
+  .tab.active .tx { color: var(--accent); font-weight: 700; }
+  .fab {
+    position: absolute; right: 18px; top: -22px;
+    width: 50px; height: 50px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 6px 16px rgba(79,70,229,.4);
+    display:flex; align-items:center; justify-content:center; color:#fff; font-size: 26px; font-weight: 300;
+  }
+
+  /* annotation */
+  .note { font-size: 12px; color: var(--note); background: var(--note-bg); border:1px dashed var(--note-border); border-radius:10px; padding: 12px 14px; line-height: 1.5; margin-top: 16px; }
+  .note b { font-weight: 700; }
+  .note .t { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.06em; margin-bottom:5px; color:#92400e; }
+
+  .flowtag { text-align:center; font-size:11px; font-weight:700; color: var(--accent); text-transform:uppercase; letter-spacing:.08em; margin-bottom:12px; }
+</style>
+</head>
+<body>
+
+<div class="head">
+  <h1>Personal Journal — React Native wireframe</h1>
+  <p>Three core screens for a journaling + calendar + tasks app. Low-fidelity on purpose: gray blocks keep the review on structure and flow before any visual design. Indigo accent carried over from your current "today" highlight.</p>
+</div>
+
+<div class="rail">
+
+  <!-- ============ SCREEN 1: HOME ============ -->
+  <div class="col">
+    <div class="flowtag">Home · Today</div>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><div class="right"><span class="w"></span><span class="b"></span></div></div>
+      <div class="body">
+        <div class="scrn-title">Today</div>
+
+        <div class="cal-head"><span class="m">June 2026</span><span class="nav">‹ ›</span></div>
+        <div class="cal">
+          <div class="dow"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+          <div class="week">
+            <div class="d muted">31</div><div class="d">1</div><div class="d">2</div><div class="d">3</div><div class="d">4</div><div class="d">5</div><div class="d">6</div>
+          </div>
+          <div class="week">
+            <div class="d">7</div><div class="d">8</div><div class="d">9</div><div class="d">10</div><div class="d">11</div><div class="d">12</div><div class="d">13</div>
+          </div>
+          <div class="week">
+            <div class="d">14</div><div class="d">15<span class="dot"></span></div><div class="d">16</div><div class="d">17</div><div class="d">18</div><div class="d">19</div><div class="d">20</div>
+          </div>
+          <div class="week">
+            <div class="d">21</div><div class="d">22</div><div class="d">23</div><div class="d">24</div><div class="d">25</div><div class="d today">26</div><div class="d">27</div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sh">Journal</div>
+          <div class="jcard">
+            <div class="meta">TODAY · 1 ENTRY</div>
+            <div class="ln"></div><div class="ln"></div><div class="ln s"></div>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sh">Tasks</div>
+          <div class="task"><div class="ck"></div><div class="tl w70"></div></div>
+          <div class="add-task"><div class="plus">+</div><span>Add a task…</span></div>
+        </div>
+      </div>
+      <div class="tabbar">
+        <div class="tab active"><div class="ic"></div><span class="tx">Home</span></div>
+        <div class="tab"><div class="ic"></div><span class="tx">Journal</span></div>
+        <div class="fab">+</div>
+      </div>
+    </div></div>
+    <div class="note"><span class="t">Home screen</span><b>Fixes from current build:</b> the calendar gets breathing room and a clear month header; Journal + Tasks become distinct cards instead of floating text. The <b>Add (+) button moves into the tab bar as a floating action button</b> so it never overlaps content or the keyboard. <b>Dots</b> under dates mark days that already have entries — turns the calendar into a navigation tool, not just a date picker.</div>
+  </div>
+
+  <!-- ============ SCREEN 2: JOURNAL ============ -->
+  <div class="col">
+    <div class="flowtag">Journal · History</div>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><div class="right"><span class="w"></span><span class="b"></span></div></div>
+      <div class="body">
+        <div class="scrn-title">Journal</div>
+        <div class="search"><span class="mag"></span><span>Search entries…</span></div>
+
+        <div class="jentry">
+          <div class="date"><span class="num">26</span><span class="my">JUN<br>FRI</span></div>
+          <div class="ln"></div><div class="ln"></div><div class="ln s"></div>
+        </div>
+        <div class="jentry">
+          <div class="date"><span class="num">22</span><span class="my">JUN<br>MON</span></div>
+          <div class="ln"></div><div class="ln s"></div>
+        </div>
+        <div class="jentry">
+          <div class="date"><span class="num">15</span><span class="my">JUN<br>MON</span></div>
+          <div class="ln"></div><div class="ln"></div><div class="ln s"></div>
+        </div>
+      </div>
+      <div class="tabbar">
+        <div class="tab"><div class="ic"></div><span class="tx">Home</span></div>
+        <div class="tab active"><div class="ic"></div><span class="tx">Journal</span></div>
+        <div class="fab">+</div>
+      </div>
+    </div></div>
+    <div class="note"><span class="t">Journal tab</span><b>What this screen is for:</b> looking back. A reverse-chronological feed of entries with a big date marker so the eye scans by day. <b>Search up top</b> handles the "what did I write when…" need once entries pile up. <b>Principle:</b> the Home tab is for <i>today</i>; the Journal tab is for <i>history</i> — separating them keeps each screen single-purpose.</div>
+  </div>
+
+  <!-- ============ SCREEN 3: NEW ENTRY ============ -->
+  <div class="col">
+    <div class="flowtag">New Entry · the (+) flow</div>
+    <div class="phone"><div class="screen">
+      <div class="statusbar"><span>9:41</span><div class="right"><span class="w"></span><span class="b"></span></div></div>
+      <div class="body">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin:6px 0 8px;">
+          <span style="font-size:13px; color:var(--muted);">Cancel</span>
+          <span class="scrn-title" style="margin:0; font-size:16px;">New Entry</span>
+          <span style="font-size:13px; color:var(--accent); font-weight:700;">Save</span>
+        </div>
+
+        <div class="field-label">Date</div>
+        <div class="date-pick"><span>When</span><span class="v">Fri, Jun 26 ›</span></div>
+
+        <div class="field-label">How was today?</div>
+        <div class="mood"><div class="m"></div><div class="m sel"></div><div class="m"></div><div class="m"></div><div class="m"></div></div>
+
+        <div class="field-label">Journal</div>
+        <div class="textarea"><div class="ln"></div><div class="ln"></div><div class="ln"></div><div class="ln s"></div></div>
+
+        <div class="field-label">Link a task <span style="font-weight:400;color:var(--muted)">(optional)</span></div>
+        <div class="add-task"><div class="plus">+</div><span>Add a task for this day…</span></div>
+
+        <div class="save-btn">Save entry</div>
+      </div>
+    </div></div>
+    <div class="note"><span class="t">New entry (modal)</span><b>Triggered by the (+) FAB.</b> Opens as a modal over whatever tab you're on, so journaling is always one tap away. <b>Order = commitment escalation:</b> date (auto-filled to today) → quick mood tap → the writing → optional task. Lightest action first, so starting an entry never feels like a form. <b>Cancel / Save</b> in the header is the iOS-native modal pattern RN users expect.</div>
+  </div>
+
+</div>
+
+</body>
+</html>

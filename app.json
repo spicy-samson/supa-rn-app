@@ -36,7 +36,13 @@
           }
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Unlock your journal."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

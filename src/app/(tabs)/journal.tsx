@@ -1,5 +1,5 @@
-import { supabase } from "@/lib/supabase";
-import { JournalEntry, MONTH_NAMES, DAY_NAMES } from "@/lib/journal";
+import { listEntries, type Entry } from "@/db/journal-repo";
+import { MONTH_NAMES, DAY_NAMES } from "@/lib/journal";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -16,21 +16,13 @@ import tw from "twrnc";
 export default function JournalHistoryScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const [entries, setEntries] = useState<JournalEntry[]>([]);
+  const [entries, setEntries] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
 
   const fetchEntries = useCallback(async () => {
     setLoading(true);
-    let query = supabase
-      .from("journal_entries")
-      .select("*")
-      .order("entry_date", { ascending: false });
-    if (search.trim()) {
-      query = query.ilike("content", `%${search.trim()}%`);
-    }
-    const { data } = await query;
-    setEntries(data ?? []);
+    setEntries(await listEntries(search));
     setLoading(false);
   }, [search]);
 
@@ -81,7 +73,7 @@ export default function JournalHistoryScreen() {
           keyExtractor={(item) => item.id.toString()}
           contentContainerStyle={tw`px-5 pb-32`}
           renderItem={({ item }) => {
-            const { day, month, dayName } = parseDate(item.entry_date);
+            const { day, month, dayName } = parseDate(item.entryDate);
             return (
               <Pressable
                 onPress={() => router.push("/new-entry" as any)}

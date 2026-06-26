@@ -1,12 +1,13 @@
-import { supabase } from "@/lib/supabase";
 import {
-  ChecklistItem,
-  DAY_NAMES,
-  MONTH_NAMES,
-  formatDate,
-  getCalendarDays,
-  fetchMonthDots,
-} from "@/lib/journal";
+  addTask,
+  deleteTask,
+  getDay,
+  getMonthDates,
+  setTaskDone,
+  upsertEntry,
+  type Task,
+} from "@/db/journal-repo";
+import { DAY_NAMES, MONTH_NAMES, formatDate, getCalendarDays } from "@/lib/journal";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -29,8 +30,8 @@ export default function HomeScreen() {
   const [selectedDate, setSelectedDate] = useState(today);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [journalContent, setJournalContent] = useState("");
-  const [journalEntryId, setJournalEntryId] = useState<number | null>(null);
-  const [checklistItems, setChecklistItems] = useState<ChecklistItem[]>([]);
+  const [journalEntryId, setJournalEntryId] = useState<string | null>(null);
+  const [checklistItems, setChecklistItems] = useState<Task[]>([]);
   const [newTaskLabel, setNewTaskLabel] = useState("");
   const [loading, setLoading] = useState(true);
   const [datesWithEntries, setDatesWithEntries] = useState<Set<string>>(
@@ -50,38 +51,22 @@ export default function HomeScreen() {
   }, [selectedDate]);
 
   useEffect(() => {
-    fetchMonthDots(currentYear, currentMonthIdx).then(setDatesWithEntries);
+    getMonthDates(currentYear, currentMonthIdx).then(setDatesWithEntries);
   }, [currentYear, currentMonthIdx]);
 
   async function fetchDayData(dateStr: string) {
     setLoading(true);
-    const [entryRes, checkRes] = await Promise.all([
-      supabase
-        .from("journal_entries")
-        .select("*")
-        .eq("entry_date", dateStr)
-        .maybeSingle(),
-      supabase
-        .from("checklist_items")
-        .select("*")
-        .eq("entry_date", dateStr)
-        .order("sort_order", { ascending: true }),
-    ]);
-    setJournalContent(entryRes.data?.content ?? "");
-    setJournalEntryId(entryRes.data?.id ?? null);
-    setChecklistItems(checkRes.data ?? []);
+    const day = await getDay(dateStr);
+    setJournalContent(day.content);
+    setJournalEntryId(day.entryId);
+    setChecklistItems(day.tasks);
     setLoading(false);
   }
 
   const saveJournal = useCallback(
     async (content: string) => {
       if (!content.trim() && !journalEntryId) return;
-      await supabase
-        .from("journal_entries")
-        .upsert(
-          { entry_date: selectedDate, content },
-          { onConflict: "entry_date" }
-        );
+      await upsertEntry(selectedDate, content);
       setDatesWithEntries((prev) => new Set(prev).add(selectedDate));
     },
     [selectedDate, journalEntryId]
@@ -105,34 +90,29 @@ export default function HomeScreen() {
   async function addChecklistItem() {
     const trimmed = newTaskLabel.trim();
     if (!trimmed) return;
-    const { data, error } = await supabase
-      .from("checklist_items")
-      .insert({
-        entry_date: selectedDate,
-        label: trimmed,
-        sort_order: checklistItems.length,
-      })
-      .select()
-      .single();
-    if (error) return Alert.alert("Error", error.message);
-    setChecklistItems((prev) => [...prev, data]);
-    setNewTaskLabel("");
-    setDatesWithEntries((prev) => new Set(prev).add(selectedDate));
+    try {
+      const task = await addTask(selectedDate, trimmed, checklistItems.length);
+      setChecklistItems((prev) => [...prev, task]);
+      setNewTaskLabel("");
+      setDatesWithEntries((prev) => new Set(prev).add(selectedDate));
+    } catch (e: any) {
+      Alert.alert("Error", e?.message ?? String(e));
+    }
   }
 
-  async function toggleItem(item: ChecklistItem) {
-    const { error } = await supabase
-      .from("checklist_items")
-      .update({ is_done: !item.is_done })
-      .eq("id", item.id);
-    if (error) return Alert.alert("Error", error.message);
+  async function toggleItem(item: Task) {
     setChecklistItems((prev) =>
-      prev.map((i) => (i.id === item.id ? { ...i, is_done: !i.is_done } : i))
+      prev.map((i) => (i.id === item.id ? { ...i, isDone: !i.isDone } : i))
     );
+    try {
+      await setTaskDone(item.id, !item.isDone);
+    } catch (e: any) {
+      Alert.alert("Error", e?.message ?? String(e));
+    }
   }
 
-  async function deleteItem(id: number) {
-    await supabase.from("checklist_items").delete().eq("id", id);
+  async function deleteItem(id: string) {
+    await deleteTask(id);
     setChecklistItems((prev) => prev.filter((i) => i.id !== id));
   }
 
@@ -271,19 +251,19 @@ export default function HomeScreen() {
                   <View
                     style={[
                       tw`w-5 h-5 rounded-md border-2 items-center justify-center mr-3`,
-                      item.is_done
+                      item.isDone
                         ? tw`bg-indigo-600 border-indigo-600`
                         : tw`border-gray-300`,
                     ]}
                   >
-                    {item.is_done && (
+                    {item.isDone && (
                       <Text style={tw`text-white text-xs font-bold`}>✓</Text>
                     )}
                   </View>
                   <Text
                     style={[
                       tw`flex-1 text-sm`,
-                      item.is_done
+                      item.isDone
                         ? tw`text-gray-400 line-through`
                         : tw`text-gray-800`,
                     ]}

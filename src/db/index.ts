@@ -7,7 +7,7 @@ import { migrate } from "drizzle-orm/op-sqlite/migrator";
 import { getDbKey } from "./key";
 import * as schema from "./schema";
 
-let dbPromise: ReturnType<typeof openDb> | null = null;
+let opened: ReturnType<typeof openDb> | null = null;
 
 async function openDb() {
   const encryptionKey = await getDbKey();
@@ -16,13 +16,26 @@ async function openDb() {
   const client = open({ name: "journal.db", encryptionKey });
   const db = drizzle(client, { schema });
   await migrate(db, migrations);
-  return db;
+  return { db, client };
+}
+
+function ensureOpen() {
+  if (!opened) opened = openDb();
+  return opened;
 }
 
 /** Opens (once) the encrypted DB, runs migrations, returns the Drizzle instance. */
 export function getDb() {
-  if (!dbPromise) dbPromise = openDb();
-  return dbPromise;
+  return ensureOpen().then((o) => o.db);
+}
+
+/**
+ * The raw op-sqlite client for the already-open (decrypted) connection.
+ * Used by the Drizzle Studio dev plugin so it inspects the live DB without
+ * re-supplying the key. Dev-only; do not route app reads/writes through this.
+ */
+export function getDbClient() {
+  return ensureOpen().then((o) => o.client);
 }
 
 export { schema };

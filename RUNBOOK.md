@@ -92,7 +92,23 @@ await db.run(sql`DELETE FROM tasks WHERE entry_date < '2026-01-01'`);  // mutate
 
 ---
 
-## 5. Inspect the encrypted DB from the CLI
+## 5. Inspect the DB
+
+### 5a. Drizzle Studio plugin — preferred (live GUI, no key, no copy)
+
+`expo-drizzle-studio-plugin` is wired in [src/app/_layout.tsx](src/app/_layout.tsx) via `useDrizzleStudio(...)`. It piggybacks on the connection the app already opened — which is already decrypted, so SQLCipher and the key are non-issues.
+
+> The plugin (v0.2.1) only speaks the **expo-sqlite** API, so the op-sqlite client is wrapped by [src/db/studio-adapter.ts](src/db/studio-adapter.ts) (`opSqliteStudioAdapter`) which maps `prepareAsync`/`executeAsync`/`getAllAsync` onto op-sqlite's `execute`/`executeRaw`. Without it Studio errors with "Failed to get data".
+
+1. Run the app (`npx expo run:ios` or `npx expo start`).
+2. In the Metro terminal press **`Shift + M`** → select **drizzle-studio** → opens in the browser.
+3. Browse / add / edit / delete rows live against the running app's DB.
+
+Dev-only (the client is passed only under `__DEV__`). It's the op-sqlite client, not a new expo-sqlite one, so you see the real rows. No native rebuild needed — just reload JS after install.
+
+### 5b. sqlcipher CLI — fallback (raw SQL / scripting)
+
+Snapshot-based: a copy of the file, re-keyed each time, stale the moment the app writes, edits don't flow back. Use Studio (§5a) for live work; this for the occasional scripted query.
 
 Needs **`sqlcipher`** (plain `sqlite3` / DB Browser can't decrypt). Key lives in the Keychain.
 
@@ -128,6 +144,20 @@ SELECT * FROM tasks;
 ```
 
 First statement after `PRAGMA key` must succeed. `file is not a database` = wrong key or KDF mismatch — try `PRAGMA cipher_compatibility = 4;` before the key. Inspect read-only to be safe.
+
+**Collapse the whole dance into one command.** Drop in `~/.zshrc`, then `export JOURNAL_DB_KEY=<hex>` once per shell and just run `jdb`:
+
+```bash
+jdb() {
+  local app="com.anonymous.supa-rn-app"
+  local key="${JOURNAL_DB_KEY:?export JOURNAL_DB_KEY first}"
+  local dir; dir=$(xcrun simctl get_app_container booted "$app" data) || return 1
+  cp "$dir/Library/journal.db" /tmp/journal.db || return 1
+  sqlcipher -cmd "PRAGMA key = '$key';" /tmp/journal.db   # lands already unlocked
+}
+```
+
+Keep the key in the env var (or a gitignored file you `source`), never hardcoded — don't let the dev DB key land in your dotfiles repo.
 
 ---
 

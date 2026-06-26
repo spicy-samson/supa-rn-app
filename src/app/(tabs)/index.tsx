@@ -4,12 +4,11 @@ import {
   getDay,
   getMonthDates,
   setTaskDone,
-  upsertEntry,
   type Task,
 } from "@/db/journal-repo";
 import { DAY_NAMES, MONTH_NAMES, formatDate, getCalendarDays } from "@/lib/journal";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -30,17 +29,12 @@ export default function HomeScreen() {
   const [selectedDate, setSelectedDate] = useState(today);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [journalContent, setJournalContent] = useState("");
-  const [journalEntryId, setJournalEntryId] = useState<string | null>(null);
   const [checklistItems, setChecklistItems] = useState<Task[]>([]);
   const [newTaskLabel, setNewTaskLabel] = useState("");
   const [loading, setLoading] = useState(true);
   const [datesWithEntries, setDatesWithEntries] = useState<Set<string>>(
     new Set()
   );
-
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const contentRef = useRef(journalContent);
-  contentRef.current = journalContent;
 
   const currentYear = currentMonth.getFullYear();
   const currentMonthIdx = currentMonth.getMonth();
@@ -59,33 +53,16 @@ export default function HomeScreen() {
     setLoading(true);
     const day = await getDay(dateStr);
     setJournalContent(day.content);
-    setJournalEntryId(day.entryId);
     setChecklistItems(day.tasks);
     setLoading(false);
   }
-
-  const saveJournal = useCallback(
-    async (content: string) => {
-      if (!content.trim() && !journalEntryId) return;
-      await upsertEntry(selectedDate, content);
-      setDatesWithEntries((prev) => new Set(prev).add(selectedDate));
-    },
-    [selectedDate, journalEntryId]
-  );
 
   function changeMonth(delta: number) {
     setCurrentMonth(new Date(currentYear, currentMonthIdx + delta, 1));
   }
 
   function selectDay(day: number) {
-    if (saveTimerRef.current) {
-      clearTimeout(saveTimerRef.current);
-      saveTimerRef.current = null;
-    }
-    if (contentRef.current.trim()) saveJournal(contentRef.current);
-    setSelectedDate(
-      formatDate(new Date(currentYear, currentMonthIdx, day))
-    );
+    setSelectedDate(formatDate(new Date(currentYear, currentMonthIdx, day)));
   }
 
   async function addChecklistItem() {

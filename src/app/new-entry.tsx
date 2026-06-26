@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { addTask, upsertEntry } from "@/db/journal-repo";
 import { MOODS, formatDate } from "@/lib/journal";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -43,30 +43,15 @@ export default function NewEntryModal() {
       return;
     }
     setSaving(true);
-
-    const { error } = await supabase
-      .from("journal_entries")
-      .upsert(
-        { entry_date: date, content: content.trim() },
-        { onConflict: "entry_date" }
-      );
-
-    if (error) {
-      Alert.alert("Error", error.message);
+    try {
+      await upsertEntry(date, content.trim(), mood);
+      if (taskLabel.trim()) await addTask(date, taskLabel.trim(), 0);
+      router.back();
+    } catch (e: any) {
+      Alert.alert("Error", e?.message ?? String(e));
+    } finally {
       setSaving(false);
-      return;
     }
-
-    if (taskLabel.trim()) {
-      await supabase.from("checklist_items").insert({
-        entry_date: date,
-        label: taskLabel.trim(),
-        sort_order: 0,
-      });
-    }
-
-    setSaving(false);
-    router.back();
   }
 
   return (

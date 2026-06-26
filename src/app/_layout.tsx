@@ -6,6 +6,7 @@ import tw from "twrnc";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { getDb } from "@/db";
+import { entries, tasks } from "@/db/schema";
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -16,7 +17,12 @@ export default function RootLayout() {
 
   useEffect(() => {
     getDb()
-      .then(() => setDbReady(true))
+      .then(async (db) => {
+        // TEMP debug — remove after verifying
+        console.log("ENTRIES", JSON.stringify(await db.select().from(entries), null, 2));
+        console.log("TASKS", JSON.stringify(await db.select().from(tasks), null, 2));
+        setDbReady(true);
+      })
       .catch((e) => setDbError(e?.message ?? String(e)));
   }, []);
 

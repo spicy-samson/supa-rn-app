@@ -8,8 +8,8 @@ import {
   type Task,
 } from "@/db/journal-repo";
 import { DAY_NAMES, MONTH_NAMES, formatDate, getCalendarDays } from "@/lib/journal";
-import { useRouter } from "expo-router";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -46,13 +46,14 @@ export default function HomeScreen() {
   const currentMonthIdx = currentMonth.getMonth();
   const calendarDays = getCalendarDays(currentYear, currentMonthIdx);
 
-  useEffect(() => {
-    fetchDayData(selectedDate);
-  }, [selectedDate]);
-
-  useEffect(() => {
-    getMonthDates(currentYear, currentMonthIdx).then(setDatesWithEntries);
-  }, [currentYear, currentMonthIdx]);
+  // Refetch on focus (covers returning from the new-entry modal) and whenever
+  // the selected day or visible month changes.
+  useFocusEffect(
+    useCallback(() => {
+      fetchDayData(selectedDate);
+      getMonthDates(currentYear, currentMonthIdx).then(setDatesWithEntries);
+    }, [selectedDate, currentYear, currentMonthIdx])
+  );
 
   async function fetchDayData(dateStr: string) {
     setLoading(true);

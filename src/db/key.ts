@@ -25,7 +25,10 @@ export async function getDbKey(): Promise<string> {
     requireAuthentication: true,
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
   });
-  if (existing) return existing;
+  if (existing) {
+    if (__DEV__) console.log("DB_KEY", existing); // TEMP — remove, never ship
+    return existing;
+  }
 
   const key = await randomDbKeyHex();
   await SecureStore.setItemAsync(DB_KEY_ALIAS, key, {

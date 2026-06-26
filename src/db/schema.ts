@@ -33,5 +33,16 @@ export const tasks = sqliteTable("tasks", {
   version: integer("version").notNull().default(1),
 });
 
+
+export const settings = sqliteTable("settings", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  value: text("value"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  deletedAt: integer("deleted_at", { mode: "timestamp_ms" }),
+  version: integer("version").notNull().default(1),
+});
+
 export type Entry = typeof entries.$inferSelect;
 export type Task = typeof tasks.$inferSelect;
